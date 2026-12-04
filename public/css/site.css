@@ -961,6 +961,13 @@ p {
   margin: 0;
 }
 
+/* Contact screen and every tab or button that opens it are hidden for now. */
+#contact,
+a[href="#contact"],
+li:has(> a[href="#contact"]) {
+  display: none !important;
+}
+
 /* Contact */
 .contact-shell {
   display: grid;
