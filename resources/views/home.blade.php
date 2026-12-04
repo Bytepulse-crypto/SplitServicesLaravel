@@ -19,7 +19,7 @@
         </p>
         <div class="hero-actions hero-in">
             <a href="#contact" class="btn btn-primary btn-lg magnetic">Book AC Service</a>
-            <a href="https://wa.me/" class="btn btn-ghost btn-lg magnetic" target="_blank" rel="noopener">WhatsApp Us</a>
+            <a href="https://wa.me/923005169014" class="btn btn-ghost btn-lg magnetic" target="_blank" rel="noopener">WhatsApp Us</a>
         </div>
     </div>
 
@@ -251,13 +251,14 @@
             <h2>Book professional AC support today</h2>
             <p>Quick arrangements, cooperative team, Islamabad &amp; Rawalpindi coverage.</p>
             <ul class="contact-points">
+                <li><a href="tel:+923005169014">0300 5169014</a></li>
                 <li>Repair · Service · Installation · Maintenance</li>
                 <li>★ 5.0 Rating · 19 Google Reviews</li>
                 <li>Homes, offices &amp; commercial spaces</li>
             </ul>
             <div class="hero-actions">
-                <a href="https://wa.me/" class="btn btn-primary magnetic" target="_blank" rel="noopener">WhatsApp Us</a>
-                <a href="tel:" class="btn btn-ghost magnetic">Call Now</a>
+                <a href="https://wa.me/923005169014" class="btn btn-primary magnetic" target="_blank" rel="noopener">WhatsApp Us</a>
+                <a href="tel:+923005169014" class="btn btn-ghost magnetic">Call 0300 5169014</a>
             </div>
         </div>
         <form class="contact-form" action="#" method="post" onsubmit="event.preventDefault(); this.querySelector('.form-note').hidden=false;">
