@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Admin login — Split Services</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/site.css">
+</head>
+<body class="admin-body">
+    <div class="noise" aria-hidden="true"></div>
+    <div class="orb orb-a" aria-hidden="true"></div>
+    <div class="orb orb-b" aria-hidden="true"></div>
+    <header class="admin-top">
+        <a class="brand" href="/">
+            <img src="/images/logo-full.png" alt="Split Services" class="brand-logo">
+        </a>
+        <div class="admin-top-actions">
+            <a href="/" class="btn btn-ghost btn-sm">View site</a>
+        </div>
+    </header>
+    <main class="admin-main">
+        <section class="admin-login">
+            <form class="admin-card admin-login-card" id="login-form">
+                <p class="eyebrow">Split Services</p>
+                <h1>Admin login</h1>
+                <p class="admin-lead">Sign in to see the service requests customers send from the website.</p>
+                <label>
+                    <span>Email</span>
+                    <input type="email" name="email" required autofocus autocomplete="username" placeholder="admin@admin.com">
+                </label>
+                <label>
+                    <span>Password</span>
+                    <input type="password" name="password" required autocomplete="current-password" placeholder="Your password">
+                </label>
+                <p class="field-error" id="login-error" hidden></p>
+                <label class="admin-check">
+                    <input type="checkbox" name="remember" value="1">
+                    <span>Keep me signed in</span>
+                </label>
+                <button type="submit" class="btn btn-primary btn-lg">Sign in</button>
+            </form>
+        </section>
+    </main>
+    <script>
+        const tokenKey = "split-admin-token";
+        const form = document.getElementById("login-form");
+        const error = document.getElementById("login-error");
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            error.hidden = true;
+            const button = form.querySelector("button");
+            button.disabled = true;
+            try {
+                const response = await fetch("/.netlify/functions/admin-login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        email: form.email.value,
+                        password: form.password.value,
+                    }),
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || "Could not sign in.");
+                }
+                sessionStorage.removeItem(tokenKey);
+                localStorage.removeItem(tokenKey);
+                const store = form.remember.checked ? localStorage : sessionStorage;
+                store.setItem(tokenKey, data.token);
+                window.location.href = "/admin";
+            } catch (err) {
+                error.textContent = err.message;
+                error.hidden = false;
+                button.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

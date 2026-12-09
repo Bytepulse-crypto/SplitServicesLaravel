@@ -15,5 +15,10 @@ class TrimStrings extends Middleware
         'current_password',
         'password',
         'password_confirmation',
+        'phone',
+        'notes',
+        'note',
+        'completionNote',
+        'receivedAt',
     ];
 }

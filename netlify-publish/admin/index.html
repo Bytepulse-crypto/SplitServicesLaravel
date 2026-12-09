@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Service requests — Split Services</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/site.css">
+</head>
+<body class="admin-body">
+    <div class="noise" aria-hidden="true"></div>
+    <div class="orb orb-a" aria-hidden="true"></div>
+    <div class="orb orb-b" aria-hidden="true"></div>
+    <header class="admin-top">
+        <a class="brand" href="/admin">
+            <img src="/images/logo-full.png" alt="Split Services" class="brand-logo">
+        </a>
+        <div class="admin-top-actions">
+            <a href="/" class="btn btn-ghost btn-sm">View site</a>
+            <button type="button" class="btn btn-ghost btn-sm" id="logout">Log out</button>
+        </div>
+    </header>
+    <main class="admin-main">
+        <section class="admin-board">
+            <div class="admin-head">
+                <div>
+                    <p class="eyebrow">Admin panel</p>
+                    <h1>Service requests</h1>
+                    <p class="admin-lead">Every booking sent from the website contact form.</p>
+                </div>
+            </div>
+            <p class="admin-banner" id="banner" hidden></p>
+            <div class="admin-stats" id="stats"></div>
+            <div class="admin-toolbar">
+                <div class="admin-filters" id="filters"></div>
+                <form class="admin-search" id="search-form">
+                    <input type="search" id="search" placeholder="Search name, phone, area">
+                    <button type="submit" class="btn btn-primary btn-sm">Search</button>
+                </form>
+            </div>
+            <div id="list"></div>
+        </section>
+    </main>
+    <script>
+        const tokenKey = "split-admin-token";
+        const token = localStorage.getItem(tokenKey) || sessionStorage.getItem(tokenKey);
+        if (!token) {
+            window.location.replace("/admin/login");
+        }
+
+        const banner = document.getElementById("banner");
+        const stats = document.getElementById("stats");
+        const filters = document.getElementById("filters");
+        const list = document.getElementById("list");
+        const search = document.getElementById("search");
+        let requests = [];
+        let status = "";
+
+        const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+        }[char]));
+
+        const when = (value) => new Date(value).toLocaleString("en-GB", {
+            timeZone: "Asia/Karachi",
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true,
+        });
+
+        function showBanner(message) {
+            banner.textContent = message;
+            banner.hidden = false;
+        }
+
+        async function api(path, options = {}) {
+            const response = await fetch(path, {
+                ...options,
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                    ...(options.headers || {}),
+                },
+            });
+            const data = await response.json().catch(() => ({}));
+            if (response.status === 401) {
+                localStorage.removeItem(tokenKey);
+                sessionStorage.removeItem(tokenKey);
+                window.location.replace("/admin/login");
+                throw new Error("Sign in again.");
+            }
+            if (!response.ok) {
+                throw new Error(data.error || "Request failed.");
+            }
+            return data;
+        }
+
+        function filtered() {
+            const query = search.value.trim().toLowerCase();
+            return requests.filter((item) => {
+                const matchesStatus = status === "" || item.status === status;
+                const haystack = [item.name, item.phone, item.service, item.area, item.message].join(" ").toLowerCase();
+                return matchesStatus && (query === "" || haystack.includes(query));
+            });
+        }
+
+        function render() {
+            const counts = {
+                all: requests.length,
+                new: requests.filter((item) => item.status === "new").length,
+                contacted: requests.filter((item) => item.status === "contacted").length,
+                completed: requests.filter((item) => item.status === "completed").length,
+            };
+            stats.innerHTML = [
+                ["Total", counts.all],
+                ["New", counts.new],
+                ["Contacted", counts.contacted],
+                ["Completed", counts.completed],
+            ].map(([label, count]) => `<article><strong>${count}</strong><span>${label}</span></article>`).join("");
+
+            filters.innerHTML = [
+                ["", "All"],
+                ["new", "New"],
+                ["contacted", "Contacted"],
+                ["completed", "Completed"],
+            ].map(([value, label]) => `<a href="#" data-status="${value}" class="${status === value ? "is-active" : ""}">${label}</a>`).join("");
+
+            const rows = filtered();
+            if (rows.length === 0) {
+                list.innerHTML = `<div class="admin-card admin-empty"><h2>No requests yet</h2><p>When a customer sends the booking form, the request will show up here.</p></div>`;
+                return;
+            }
+
+            list.innerHTML = `
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Received</th><th>Customer</th><th>Service</th><th>Area</th><th>Message</th><th>Status</th><th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rows.map((item) => `
+                                <tr>
+                                    <td>${esc(when(item.created_at))}</td>
+                                    <td><strong>${esc(item.name)}</strong><a href="${esc(item.tel)}">${esc(item.phone)}</a></td>
+                                    <td>${esc(item.service)}</td>
+                                    <td>${esc(item.area)}</td>
+                                    <td class="admin-message">${esc(item.message || "—")}</td>
+                                    <td><span class="status-pill status-${esc(item.status)}">${esc(item.status)}</span></td>
+                                    <td class="admin-actions">
+                                        ${item.whatsapp ? `<a class="btn btn-primary btn-sm" href="${esc(item.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+                                        ${item.tel ? `<a class="btn btn-ghost btn-sm" href="${esc(item.tel)}">Call</a>` : ""}
+                                        ${["contacted", "completed", "new"].filter((next) => next !== item.status).map((next) => `<button type="button" class="btn btn-ghost btn-sm" data-status-for="${esc(item.id)}" data-next="${next}">${next[0].toUpperCase()}${next.slice(1)}</button>`).join("")}
+                                        <button type="button" class="btn btn-ghost btn-sm admin-delete" data-delete="${esc(item.id)}">Delete</button>
+                                    </td>
+                                </tr>
+                            `).join("")}
+                        </tbody>
+                    </table>
+                </div>`;
+        }
+
+        async function load() {
+            const data = await api("/.netlify/functions/admin-requests");
+            requests = data.requests || [];
+            render();
+        }
+
+        document.getElementById("logout").addEventListener("click", () => {
+            localStorage.removeItem(tokenKey);
+            sessionStorage.removeItem(tokenKey);
+            window.location.href = "/admin/login";
+        });
+        document.getElementById("search-form").addEventListener("submit", (event) => {
+            event.preventDefault();
+            render();
+        });
+        filters.addEventListener("click", (event) => {
+            const link = event.target.closest("[data-status]");
+            if (!link) return;
+            event.preventDefault();
+            status = link.dataset.status;
+            render();
+        });
+        list.addEventListener("click", async (event) => {
+            const statusButton = event.target.closest("[data-status-for]");
+            const deleteButton = event.target.closest("[data-delete]");
+            try {
+                if (statusButton) {
+                    await api("/.netlify/functions/admin-requests", {
+                        method: "PATCH",
+                        body: JSON.stringify({ id: statusButton.dataset.statusFor, status: statusButton.dataset.next }),
+                    });
+                    showBanner("Request status updated.");
+                    await load();
+                }
+                if (deleteButton && confirm("Remove this request?")) {
+                    await api(`/.netlify/functions/admin-requests?id=${encodeURIComponent(deleteButton.dataset.delete)}`, { method: "DELETE" });
+                    showBanner("Request removed.");
+                    await load();
+                }
+            } catch (err) {
+                showBanner(err.message);
+            }
+        });
+
+        if (token) {
+            load().catch((err) => showBanner(err.message));
+        }
+    </script>
+</body>
+</html>

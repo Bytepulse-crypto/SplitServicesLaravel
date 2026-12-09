@@ -19,7 +19,7 @@
         </p>
         <div class="hero-actions hero-in">
             <a href="#contact" class="btn btn-primary btn-lg magnetic">Book AC Service</a>
-            <a href="https://wa.me/923005169014" class="btn btn-ghost btn-lg magnetic" target="_blank" rel="noopener">WhatsApp Us</a>
+            <a href="https://wa.me/{{ config('split.phone_wa') }}" class="btn btn-ghost btn-lg magnetic" target="_blank" rel="noopener">WhatsApp Us</a>
         </div>
     </div>
 
@@ -251,51 +251,57 @@
             <h2>Book professional AC support today</h2>
             <p>Quick arrangements, cooperative team, Islamabad &amp; Rawalpindi coverage.</p>
             <ul class="contact-points">
-                <li><a href="tel:+923005169014">0300 5169014</a></li>
+                <li><a href="tel:{{ config('split.phone_tel') }}">{{ config('split.phone_display') }}</a></li>
                 <li>Repair · Service · Installation · Maintenance</li>
                 <li>★ 5.0 Rating · 19 Google Reviews</li>
                 <li>Homes, offices &amp; commercial spaces</li>
             </ul>
             <div class="hero-actions">
-                <a href="https://wa.me/923005169014" class="btn btn-primary magnetic" target="_blank" rel="noopener">WhatsApp Us</a>
-                <a href="tel:+923005169014" class="btn btn-ghost magnetic">Call 0300 5169014</a>
+                <a href="https://wa.me/{{ config('split.phone_wa') }}" class="btn btn-primary magnetic" target="_blank" rel="noopener">WhatsApp Us</a>
+                <a href="tel:{{ config('split.phone_tel') }}" class="btn btn-ghost magnetic">Call Now</a>
             </div>
         </div>
-        <form class="contact-form" action="#" method="post" onsubmit="event.preventDefault(); this.querySelector('.form-note').hidden=false;">
+        <form class="contact-form" action="{{ route('service-requests.store') }}" method="post">
+            @csrf
             <label>
                 <span>Name</span>
-                <input type="text" name="name" required placeholder="Your name" autocomplete="name">
+                <input type="text" name="name" value="{{ old('name') }}" required placeholder="Your name" autocomplete="name">
+                @error('name')<small class="field-error">{{ $message }}</small>@enderror
             </label>
             <label>
                 <span>Phone</span>
-                <input type="tel" name="phone" required placeholder="03XX XXXXXXX" autocomplete="tel">
+                <input type="tel" name="phone" value="{{ old('phone') }}" required placeholder="03XX XXXXXXX" autocomplete="tel">
+                @error('phone')<small class="field-error">{{ $message }}</small>@enderror
             </label>
             <label>
                 <span>Service needed</span>
                 <select name="service" required>
                     <option value="">Select a service</option>
-                    <option>AC Installation</option>
-                    <option>AC Repair</option>
-                    <option>AC Service</option>
-                    <option>AC Cleaning</option>
-                    <option>AC Maintenance</option>
-                    <option>Commercial AC</option>
+                    @foreach (['AC Installation', 'AC Repair', 'AC Service', 'AC Cleaning', 'AC Maintenance', 'Commercial AC'] as $service)
+                        <option value="{{ $service }}" @selected(old('service') === $service)>{{ $service }}</option>
+                    @endforeach
                 </select>
+                @error('service')<small class="field-error">{{ $message }}</small>@enderror
             </label>
             <label>
                 <span>Area</span>
                 <select name="area" required>
                     <option value="">Select area</option>
-                    <option>Islamabad</option>
-                    <option>Rawalpindi</option>
+                    @foreach (['Islamabad', 'Rawalpindi'] as $area)
+                        <option value="{{ $area }}" @selected(old('area') === $area)>{{ $area }}</option>
+                    @endforeach
                 </select>
+                @error('area')<small class="field-error">{{ $message }}</small>@enderror
             </label>
             <label class="full">
                 <span>Message</span>
-                <textarea name="message" rows="3" placeholder="Describe your AC issue or request"></textarea>
+                <textarea name="message" rows="3" placeholder="Describe your AC issue or request">{{ old('message') }}</textarea>
+                @error('message')<small class="field-error">{{ $message }}</small>@enderror
             </label>
             <button type="submit" class="btn btn-primary btn-lg full">Send Service Request</button>
-            <p class="form-note" hidden>Thanks! Your request is ready — connect via WhatsApp or phone to confirm booking.</p>
+            @if (session('request_sent'))
+                <p class="form-note">Thanks! Your service request has been sent. Our team will contact you shortly.</p>
+            @endif
         </form>
     </div>
 </section>
