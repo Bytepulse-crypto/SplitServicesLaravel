@@ -121,8 +121,8 @@
         <h2 id="admin-confirm-title">Remove this request?</h2>
         <p class="admin-lead" id="admin-confirm-copy">This booking will be removed from the list.</p>
         <div class="admin-confirm-actions">
-            <button type="button" class="btn btn-ghost" data-confirm-cancel>Cancel</button>
-            <button type="button" class="btn btn-danger" data-confirm-ok>Remove</button>
+            <button type="button" class="btn admin-confirm-cancel" data-confirm-cancel>Cancel</button>
+            <button type="button" class="btn admin-confirm-remove" data-confirm-ok>Remove</button>
         </div>
     </div>
 </dialog>

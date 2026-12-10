@@ -1486,33 +1486,31 @@ p {
   color: #ffb4b4;
 }
 
-.admin-confirm {
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--text);
-  max-width: calc(100vw - 2rem);
+dialog.admin-confirm {
+  width: min(420px, calc(100vw - 2rem));
+  padding: 1.6rem 1.5rem 1.35rem;
+  border: 1px solid rgba(126, 232, 255, 0.28);
+  border-radius: 28px;
+  color: #e8f4fa;
+  background:
+    radial-gradient(420px 180px at 0% 0%, rgba(47, 224, 216, 0.22), transparent 60%),
+    linear-gradient(160deg, #16304d 0%, #0b1a2e 58%, #07111c 100%);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
 }
 
-.admin-confirm::backdrop {
-  background: rgba(4, 11, 20, 0.72);
+dialog.admin-confirm::backdrop {
+  background: rgba(4, 11, 20, 0.75);
   backdrop-filter: blur(8px);
 }
 
-.admin-confirm-card {
-  width: min(420px, 86vw);
-  padding: 1.6rem 1.5rem 1.35rem;
-  background:
-    radial-gradient(420px 220px at 0% 0%, rgba(47, 224, 216, 0.18), transparent 62%),
-    linear-gradient(145deg, rgba(18, 37, 63, 0.98), rgba(6, 16, 28, 0.98));
-  border: 1px solid rgba(126, 232, 255, 0.2);
-  border-radius: 28px;
-  box-shadow: var(--shadow-deep);
-}
-
-.admin-confirm-card h2 {
+dialog.admin-confirm h2 {
+  color: #ffffff;
   font-size: 1.75rem;
   margin-bottom: 0.35rem;
+}
+
+dialog.admin-confirm .admin-lead {
+  color: #b7c9d6;
 }
 
 .admin-confirm-actions {
@@ -1522,17 +1520,31 @@ p {
   margin-top: 1.25rem;
 }
 
-.btn-danger {
-  background: linear-gradient(135deg, #ff9b9b, #e85d6c);
-  color: #2a060c;
+dialog.admin-confirm .admin-confirm-cancel {
+  background: rgba(232, 244, 250, 0.08);
+  color: #e8f4fa;
+  border: 1px solid rgba(126, 232, 255, 0.55);
+}
+
+dialog.admin-confirm .admin-confirm-cancel:hover {
+  background: rgba(47, 224, 216, 0.14);
+  color: #ffffff;
+  border-color: #2fe0d8;
+  transform: translateY(-2px);
+}
+
+dialog.admin-confirm .admin-confirm-remove {
+  background: linear-gradient(135deg, #2fe0d8, #18b5c8);
+  color: #031018;
+  border: none;
   box-shadow:
-    0 12px 30px rgba(232, 93, 108, 0.28),
+    0 12px 30px rgba(47, 224, 216, 0.32),
     inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
-.btn-danger:hover {
+dialog.admin-confirm .admin-confirm-remove:hover {
   transform: translateY(-2px);
-  box-shadow: 0 16px 36px rgba(232, 93, 108, 0.38);
+  box-shadow: 0 16px 36px rgba(47, 224, 216, 0.42);
 }
 
 .admin-empty {
