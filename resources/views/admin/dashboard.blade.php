@@ -85,10 +85,10 @@
                                         </form>
                                     @endif
                                 @endforeach
-                                <form method="post" action="{{ route('admin.requests.destroy', $item) }}" onsubmit="return confirm('Remove this request?');">
+                                <form method="post" action="{{ route('admin.requests.destroy', $item) }}">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-ghost btn-sm admin-delete">Delete</button>
+                                    <button type="button" class="btn btn-ghost btn-sm admin-delete" data-delete-request data-customer="{{ $item->name }}">Delete</button>
                                 </form>
                             </td>
                         </tr>
@@ -114,4 +114,46 @@
         @endif
     @endif
 </section>
+
+<dialog class="admin-confirm" id="admin-confirm" aria-labelledby="admin-confirm-title">
+    <div class="admin-confirm-card">
+        <p class="eyebrow">Delete request</p>
+        <h2 id="admin-confirm-title">Remove this request?</h2>
+        <p class="admin-lead" id="admin-confirm-copy">This booking will be removed from the list.</p>
+        <div class="admin-confirm-actions">
+            <button type="button" class="btn btn-ghost" data-confirm-cancel>Cancel</button>
+            <button type="button" class="btn btn-danger" data-confirm-ok>Remove</button>
+        </div>
+    </div>
+</dialog>
+
+<script>
+    (function () {
+        const dialog = document.getElementById('admin-confirm');
+        const copy = document.getElementById('admin-confirm-copy');
+        const cancel = dialog.querySelector('[data-confirm-cancel]');
+        let pending = null;
+
+        document.querySelectorAll('[data-delete-request]').forEach((button) => {
+            button.addEventListener('click', () => {
+                pending = button.closest('form');
+                const name = button.getAttribute('data-customer') || 'this customer';
+                copy.textContent = 'Remove the booking from ' + name + '? This cannot be undone.';
+                dialog.showModal();
+                cancel.focus();
+            });
+        });
+
+        cancel.addEventListener('click', () => dialog.close());
+        dialog.querySelector('[data-confirm-ok]').addEventListener('click', () => {
+            if (pending) pending.submit();
+        });
+        dialog.addEventListener('close', () => {
+            pending = null;
+        });
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) dialog.close();
+        });
+    })();
+</script>
 @endsection

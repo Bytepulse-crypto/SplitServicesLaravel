@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\WhatsApp;
 use Illuminate\Database\Eloquent\Model;
 
 class ServiceRequest extends Model
@@ -39,6 +40,6 @@ class ServiceRequest extends Model
     {
         $digits = $this->phoneDigits();
 
-        return $digits !== '' ? 'https://wa.me/'.$digits : 'https://wa.me/';
+        return WhatsApp::url($digits);
     }
 }

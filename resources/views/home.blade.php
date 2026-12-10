@@ -19,7 +19,7 @@
         </p>
         <div class="hero-actions hero-in">
             <a href="#contact" class="btn btn-primary btn-lg magnetic">Book AC Service</a>
-            <a href="https://wa.me/{{ config('split.phone_wa') }}" class="btn btn-ghost btn-lg magnetic" target="_blank" rel="noopener">WhatsApp Us</a>
+            <a href="{{ \App\Support\WhatsApp::url(config('split.phone_wa')) }}" class="btn btn-ghost btn-lg magnetic" target="_blank" rel="noopener">WhatsApp Us</a>
         </div>
     </div>
 
@@ -257,7 +257,7 @@
                 <li>Homes, offices &amp; commercial spaces</li>
             </ul>
             <div class="hero-actions">
-                <a href="https://wa.me/{{ config('split.phone_wa') }}" class="btn btn-primary magnetic" target="_blank" rel="noopener">WhatsApp Us</a>
+                <a href="{{ \App\Support\WhatsApp::url(config('split.phone_wa')) }}" class="btn btn-primary magnetic" target="_blank" rel="noopener">WhatsApp Us</a>
                 <a href="tel:{{ config('split.phone_tel') }}" class="btn btn-ghost magnetic">Call Now</a>
             </div>
         </div>
