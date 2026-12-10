@@ -43,7 +43,7 @@ class User extends Authenticatable implements JWTSubject
 
     public function getJWTIdentifier(): mixed
     {
-        return $this->getKey();
+        return (string) $this->getKey();
     }
 
     public function getJWTCustomClaims(): array
