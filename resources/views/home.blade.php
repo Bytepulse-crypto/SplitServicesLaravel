@@ -300,7 +300,7 @@
             </label>
             <button type="submit" class="btn btn-primary btn-lg full">Send Service Request</button>
             @if (session('request_sent'))
-                <p class="form-note">Thanks! Your service request has been sent. Our team will contact you shortly.</p>
+                <p class="form-note">Thanks. Your Split Services request number is <strong>{{ session('request_number') }}</strong>. Save this number. If you contact us again, share it and we can open your request.</p>
             @endif
         </form>
     </div>

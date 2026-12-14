@@ -36,7 +36,7 @@
             @if ($status !== '')
                 <input type="hidden" name="status" value="{{ $status }}">
             @endif
-            <input type="search" name="q" value="{{ $search }}" placeholder="Search name, phone, area">
+            <input type="search" name="q" value="{{ $search }}" placeholder="Search request no, name, phone">
             <button type="submit" class="btn btn-primary btn-sm">Search</button>
         </form>
     </div>
@@ -51,6 +51,7 @@
             <table class="admin-table">
                 <thead>
                     <tr>
+                        <th>Request no</th>
                         <th>Received</th>
                         <th>Customer</th>
                         <th>Service</th>
@@ -63,6 +64,7 @@
                 <tbody>
                     @foreach ($requests as $item)
                         <tr>
+                            <td><strong>{{ $item->request_number }}</strong></td>
                             <td>{{ $item->created_at->timezone('Asia/Karachi')->format('d M Y, h:i A') }}</td>
                             <td>
                                 <strong>{{ $item->name }}</strong>

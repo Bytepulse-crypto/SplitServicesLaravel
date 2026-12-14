@@ -15,6 +15,7 @@ class JobPhoto extends Model
     protected $fillable = [
         'complaint_id',
         'technician_id',
+        'uploaded_by',
         'file_name',
         'original_name',
         'mime_type',
@@ -33,6 +34,11 @@ class JobPhoto extends Model
     public function technician(): BelongsTo
     {
         return $this->belongsTo(User::class, 'technician_id');
+    }
+
+    public function uploader(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'uploaded_by');
     }
 
     public function complaint(): BelongsTo

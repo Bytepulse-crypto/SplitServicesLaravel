@@ -18,6 +18,7 @@ class Complaint extends Model
         'customer_address',
         'description',
         'notes',
+        'units',
         'status',
         'technician_id',
         'created_by',
@@ -32,6 +33,7 @@ class Complaint extends Model
      * @var array<string, string>
      */
     protected $casts = [
+        'units' => 'integer',
         'assigned_at' => 'datetime',
         'started_at' => 'datetime',
         'completed_at' => 'datetime',

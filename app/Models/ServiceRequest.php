@@ -10,6 +10,7 @@ class ServiceRequest extends Model
     public const STATUSES = ['new', 'contacted', 'completed'];
 
     protected $fillable = [
+        'request_number',
         'name',
         'phone',
         'service',

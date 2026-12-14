@@ -11,20 +11,30 @@ class JobNumberService
 {
     public function next(): string
     {
-        return DB::transaction(function () {
-            $row = DB::table('counters')->where('name', 'job_number')->lockForUpdate()->first();
+        return $this->nextFormatted('job_number', 'JOB-%d-%05d');
+    }
+
+    public function nextRequest(): string
+    {
+        return $this->nextFormatted('request_number', 'SR-%d-%05d');
+    }
+
+    private function nextFormatted(string $counter, string $format): string
+    {
+        return DB::transaction(function () use ($counter, $format) {
+            $row = DB::table('counters')->where('name', $counter)->lockForUpdate()->first();
 
             if (! $row) {
                 try {
                     DB::table('counters')->insert([
-                        'name' => 'job_number',
+                        'name' => $counter,
                         'value' => 0,
                     ]);
                 } catch (UniqueConstraintViolationException) {
                     // Another transaction inserted the counter row.
                 }
 
-                $row = DB::table('counters')->where('name', 'job_number')->lockForUpdate()->first();
+                $row = DB::table('counters')->where('name', $counter)->lockForUpdate()->first();
             }
 
             if (! $row) {
@@ -32,9 +42,9 @@ class JobNumberService
             }
 
             $next = (int) $row->value + 1;
-            DB::table('counters')->where('name', 'job_number')->update(['value' => $next]);
+            DB::table('counters')->where('name', $counter)->update(['value' => $next]);
 
-            return sprintf('JOB-%d-%05d', (int) Carbon::now('UTC')->year, $next);
+            return sprintf($format, (int) Carbon::now('UTC')->year, $next);
         });
     }
 }

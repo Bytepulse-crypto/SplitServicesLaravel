@@ -14,7 +14,7 @@ class HealthController extends Controller
 
         return ApiResponse::success([
             'status' => 'ok',
-            'service' => 'AC Technician Complaint Management API',
+            'service' => (string) config('ac.name', 'Split Services'),
             'timestamp' => now()->toISOString(),
             'uptime' => microtime(true) - $started,
         ], 'API is healthy');

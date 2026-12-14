@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\VerifyCsrfToken;
 use App\Models\User;
 use Database\Seeders\AcServiceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -38,7 +39,7 @@ class AcServiceApiTest extends TestCase
         $health->assertJsonPath('success', true);
         $health->assertJsonPath('message', 'API is healthy');
         $health->assertJsonPath('data.status', 'ok');
-        $health->assertJsonPath('data.service', 'AC Technician Complaint Management API');
+        $health->assertJsonPath('data.service', 'Split Services');
         $this->assertIsString($health->json('data.timestamp'));
         $this->assertIsFloat($health->json('data.uptime'));
 
@@ -426,6 +427,9 @@ class AcServiceApiTest extends TestCase
         $this->assertSame('image/jpeg', $upload->json('data.photos.0.mimeType'));
         $this->assertSame('before.jpg', $upload->json('data.photos.0.originalName'));
         $this->assertSame('Ali Technician', $upload->json('data.photos.0.technicianName'));
+        $this->assertSame('Ali Technician', $upload->json('data.photos.0.uploadedBy.name'));
+        $this->assertSame('TECHNICIAN', $upload->json('data.photos.0.uploadedBy.role'));
+        $this->assertSame((int) $ali->id, $upload->json('data.photos.0.uploadedBy.id'));
         $path = public_path(ltrim($url, '/'));
         $this->assertFileExists($path);
         $this->assertSame("\xFF\xD8", file_get_contents($path, false, null, 0, 2));
@@ -480,6 +484,7 @@ class AcServiceApiTest extends TestCase
             array_keys($dashboard->json('data.jobsByTechnician.0.technician'))
         );
         $this->assertSame('Ali Technician', $dashboard->json('data.jobsByTechnician.0.technician.name'));
+        $this->assertSame(0, $dashboard->json('data.jobsByTechnician.0.unitsInstalled'));
 
         $this->getJson('/api/technicians', $this->bearer($admin))
             ->assertOk()
@@ -512,6 +517,155 @@ class AcServiceApiTest extends TestCase
         $dashboard->assertOk();
         $this->assertSame([], $dashboard->json('data.jobsByTechnician'));
         $this->assertSame(0, $dashboard->json('data.counts.total'));
+    }
+
+    public function test_search_summary_history_and_website_requests(): void
+    {
+        $admin = $this->token('admin@acservice.com', 'Admin@123');
+        $tech = $this->token('ali.tech@acservice.com', 'Tech@123');
+        $ali = User::query()->where('email', 'ali.tech@acservice.com')->firstOrFail();
+        $year = now()->utc()->year;
+
+        $created = $this->postJson('/api/complaints', [
+            'customerName' => 'Shujat Sahib',
+            'customerPhone' => '923125575711',
+            'customerAddress' => 'Bahria Town 7&8 (RWP), Rawalpindi',
+            'description' => 'Free Split AC Installation',
+            'units' => 2,
+            'technicianId' => $ali->id,
+        ], $this->bearer($admin));
+        $created->assertCreated();
+        $created->assertJsonPath('data.units', 2);
+        $created->assertJsonPath('data.complaintNo', sprintf('JOB-%d-00001', $year));
+        $created->assertJsonPath('data.summary.description', 'Free Split AC Installation');
+        $created->assertJsonPath('data.summary.remarks', null);
+        $created->assertJsonPath('data.summary.closedOn', null);
+        $id = $created->json('data.id');
+        $complaintNo = $created->json('data.complaintNo');
+
+        $this->getJson('/api/complaints?complaintNo='.$complaintNo, $this->bearer($admin))
+            ->assertOk()
+            ->assertJsonPath('data.pagination.total', 1)
+            ->assertJsonPath('data.items.0.complaintNo', $complaintNo);
+
+        $this->getJson('/api/complaints?complaintNo=00001&status=DONE', $this->bearer($tech))
+            ->assertOk()
+            ->assertJsonPath('data.pagination.total', 0);
+
+        $lookup = $this->getJson('/api/complaints/lookup?complaintNo=00001', $this->bearer($tech));
+        $lookup->assertOk();
+        $lookup->assertJsonPath('data.id', $id);
+        $lookup->assertJsonPath('data.customerName', 'Shujat Sahib');
+
+        $this->getJson('/api/complaints/lookup', $this->bearer($admin))
+            ->assertStatus(400)
+            ->assertJsonPath('message', 'complaintNo is required');
+
+        $summary = $this->patchJson('/api/complaints/'.$id.'/summary', [
+            'remarks' => 'Outdoor unit fitted on the back wall.',
+            'description' => 'Split AC installation, 1.5 ton',
+        ], $this->bearer($tech));
+        $summary->assertOk();
+        $summary->assertJsonPath('message', 'Summary updated');
+        $summary->assertJsonPath('data.summary.remarks', 'Outdoor unit fitted on the back wall.');
+        $summary->assertJsonPath('data.summary.description', 'Split AC installation, 1.5 ton');
+        $summary->assertJsonPath('data.notes', 'Outdoor unit fitted on the back wall.');
+        $summary->assertJsonPath('data.description', 'Split AC installation, 1.5 ton');
+        $summary->assertJsonPath('data.history.1.note', 'Summary updated');
+
+        $other = $this->postJson('/api/technicians', [
+            'name' => 'Other Tech',
+            'email' => 'other.history@acservice.com',
+            'password' => 'Tech@123',
+        ], $this->bearer($admin));
+        $other->assertCreated();
+        $otherToken = $this->token('other.history@acservice.com', 'Tech@123');
+
+        $this->patchJson('/api/complaints/'.$id.'/summary', [
+            'remarks' => 'Should not save',
+        ], $this->bearer($otherToken))->assertStatus(403);
+
+        $this->patchJson('/api/complaints/'.$id.'/status', [
+            'status' => 'IN_PROGRESS',
+        ], $this->bearer($tech))->assertOk();
+
+        $done = $this->patchJson('/api/complaints/'.$id.'/status', [
+            'status' => 'DONE',
+            'completionNote' => 'Installation completed.',
+        ], $this->bearer($tech));
+        $done->assertOk();
+        $done->assertJsonPath('data.summary.completionNote', 'Installation completed.');
+        $this->assertNotNull($done->json('data.summary.closedOn'));
+
+        $closed = $this->getJson('/api/complaints/lookup?complaintNo='.$complaintNo, $this->bearer($admin));
+        $closed->assertOk();
+        $closed->assertJsonPath('data.status', 'DONE');
+        $this->assertNotNull($closed->json('data.summary.closedOn'));
+
+        $home = $this->getJson('/api/home', $this->bearer($tech));
+        $home->assertOk();
+        $home->assertJsonPath('data.appName', 'Split Services');
+        $home->assertJsonPath('data.counts.assigned', 0);
+        $home->assertJsonPath('data.counts.inProgress', 0);
+        $home->assertJsonPath('data.counts.completed', 1);
+        $home->assertJsonPath('data.counts.unitsInstalled', 2);
+
+        $history = $this->getJson('/api/history', $this->bearer($tech));
+        $history->assertOk();
+        $history->assertJsonPath('data.unitsInstalled', 2);
+        $history->assertJsonPath('data.items.0.complaintNo', $complaintNo);
+        $history->assertJsonPath('data.pagination.total', 1);
+
+        $adminHistory = $this->getJson('/api/history', $this->bearer($admin));
+        $adminHistory->assertOk();
+        $adminHistory->assertJsonPath('data.appName', 'Split Services');
+        $adminHistory->assertJsonPath('data.unitsInstalled', 2);
+        $names = collect($adminHistory->json('data.technicians'))->pluck('name')->all();
+        $this->assertContains('Ali Technician', $names);
+        $aliRow = collect($adminHistory->json('data.technicians'))->firstWhere('id', $ali->id);
+        $this->assertSame(2, $aliRow['unitsInstalled']);
+
+        $oneTech = $this->getJson('/api/history?technicianId='.$ali->id, $this->bearer($admin));
+        $oneTech->assertOk();
+        $oneTech->assertJsonPath('data.technician.name', 'Ali Technician');
+        $oneTech->assertJsonPath('data.items.0.id', $id);
+
+        $this->withoutMiddleware(VerifyCsrfToken::class);
+        $form = $this->post('/service-requests', [
+            'name' => 'Website Customer',
+            'phone' => '03001234567',
+            'service' => 'AC Installation',
+            'area' => 'Rawalpindi',
+            'message' => 'Need a split AC installed tomorrow.',
+        ]);
+        $form->assertRedirect();
+        $requestNumber = $form->getSession()->get('request_number');
+        $this->assertSame(sprintf('SR-%d-00001', $year), $requestNumber);
+
+        $listed = $this->getJson('/api/service-requests?requestNumber='.$requestNumber, $this->bearer($tech));
+        $listed->assertOk();
+        $listed->assertJsonPath('message', 'Website requests fetched');
+        $listed->assertJsonPath('data.pagination.total', 1);
+        $listed->assertJsonPath('data.items.0.requestNumber', $requestNumber);
+        $listed->assertJsonPath('data.items.0.name', 'Website Customer');
+        $listed->assertJsonPath('data.items.0.service', 'AC Installation');
+        $listed->assertJsonPath('data.items.0.status', 'new');
+        $requestId = $listed->json('data.items.0.id');
+
+        $this->getJson('/api/service-requests/lookup?requestNumber='.$requestNumber, $this->bearer($admin))
+            ->assertOk()
+            ->assertJsonPath('data.id', $requestId)
+            ->assertJsonPath('data.message', 'Need a split AC installed tomorrow.');
+
+        $this->patchJson('/api/service-requests/'.$requestId.'/status', [
+            'status' => 'contacted',
+        ], $this->bearer($tech))->assertStatus(403);
+
+        $this->patchJson('/api/service-requests/'.$requestId.'/status', [
+            'status' => 'contacted',
+        ], $this->bearer($admin))
+            ->assertOk()
+            ->assertJsonPath('data.status', 'contacted');
     }
 
     private function token(string $email, string $password): string

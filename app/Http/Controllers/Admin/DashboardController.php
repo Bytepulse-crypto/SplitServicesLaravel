@@ -23,6 +23,7 @@ class DashboardController extends Controller
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($inner) use ($search) {
                     $inner->where('name', 'like', "%{$search}%")
+                        ->orWhere('request_number', 'like', "%{$search}%")
                         ->orWhere('phone', 'like', "%{$search}%")
                         ->orWhere('service', 'like', "%{$search}%")
                         ->orWhere('area', 'like', "%{$search}%")

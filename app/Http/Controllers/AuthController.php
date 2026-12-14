@@ -35,6 +35,7 @@ class AuthController extends Controller
         $token = JWTAuth::fromUser($user);
 
         return ApiResponse::success([
+            'appName' => (string) config('ac.name', 'Split Services'),
             'token' => $token,
             'tokenType' => 'Bearer',
             'expiresIn' => (string) config('ac.jwt_expires_in', '7d'),
@@ -45,6 +46,7 @@ class AuthController extends Controller
     public function me(Request $request)
     {
         return ApiResponse::success([
+            'appName' => (string) config('ac.name', 'Split Services'),
             'user' => Presenters::currentUser(RequestUser::get($request)),
         ], 'Current user');
     }

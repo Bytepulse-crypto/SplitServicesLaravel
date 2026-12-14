@@ -43,6 +43,7 @@ class DashboardService
             ->selectRaw("COALESCE(SUM(CASE WHEN complaints.status = 'ASSIGNED' THEN 1 ELSE 0 END), 0) as assigned")
             ->selectRaw("COALESCE(SUM(CASE WHEN complaints.status = 'IN_PROGRESS' THEN 1 ELSE 0 END), 0) as in_progress")
             ->selectRaw("COALESCE(SUM(CASE WHEN complaints.status = 'DONE' THEN 1 ELSE 0 END), 0) as done")
+            ->selectRaw("COALESCE(SUM(CASE WHEN complaints.status = 'DONE' THEN complaints.units ELSE 0 END), 0) as units_installed")
             ->selectRaw('COUNT(complaints.id) as total_assigned')
             ->get();
 
@@ -57,6 +58,7 @@ class DashboardService
                 'assigned' => (int) $row->assigned,
                 'inProgress' => (int) $row->in_progress,
                 'done' => (int) $row->done,
+                'unitsInstalled' => (int) $row->units_installed,
                 'totalAssigned' => (int) $row->total_assigned,
             ];
         })->values()->all();

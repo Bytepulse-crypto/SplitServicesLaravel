@@ -18,6 +18,14 @@ class ComplaintController extends Controller
         );
     }
 
+    public function lookup(Request $request, ComplaintService $complaints)
+    {
+        return ApiResponse::success(
+            $complaints->lookup(RequestUser::get($request), $request),
+            'Complaint fetched'
+        );
+    }
+
     public function show(Request $request, mixed $id, ComplaintService $complaints)
     {
         return ApiResponse::success(
@@ -45,6 +53,14 @@ class ComplaintController extends Controller
         return ApiResponse::success(
             $complaints->assign(RequestUser::get($request), $request, $id),
             'Technician assigned'
+        );
+    }
+
+    public function updateSummary(Request $request, mixed $id, ComplaintService $complaints)
+    {
+        return ApiResponse::success(
+            $complaints->updateSummary(RequestUser::get($request), $request, $id),
+            'Summary updated'
         );
     }
 

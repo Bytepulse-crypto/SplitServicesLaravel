@@ -139,6 +139,7 @@ class PhotoService
             JobPhoto::query()->create([
                 'complaint_id' => $complaint->id,
                 'technician_id' => $technicianId,
+                'uploaded_by' => $actor->id,
                 'file_name' => $filename,
                 'original_name' => $file->getClientOriginalName(),
                 'mime_type' => 'image/jpeg',
@@ -165,7 +166,7 @@ class PhotoService
     private function gallery(int $complaintId): array
     {
         return JobPhoto::query()
-            ->with('technician')
+            ->with(['technician', 'uploader'])
             ->where('complaint_id', $complaintId)
             ->orderBy('uploaded_at')
             ->orderBy('id')

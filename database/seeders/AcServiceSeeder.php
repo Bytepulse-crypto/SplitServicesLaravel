@@ -14,12 +14,14 @@ class AcServiceSeeder extends Seeder
         $this->seedUser('ADMIN', 'System Admin', '03001234567', 'admin@acservice.com', 'Admin@123');
         $this->seedUser('TECHNICIAN', 'Ali Technician', '03007654321', 'ali.tech@acservice.com', 'Tech@123');
 
-        $exists = DB::table('counters')->where('name', 'job_number')->exists();
-        if (! $exists) {
-            DB::table('counters')->insert([
-                'name' => 'job_number',
-                'value' => 0,
-            ]);
+        foreach (['job_number', 'request_number'] as $counter) {
+            $exists = DB::table('counters')->where('name', $counter)->exists();
+            if (! $exists) {
+                DB::table('counters')->insert([
+                    'name' => $counter,
+                    'value' => 0,
+                ]);
+            }
         }
     }
 

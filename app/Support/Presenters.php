@@ -6,6 +6,7 @@ use App\Models\Complaint;
 use App\Models\JobHistory;
 use App\Models\JobPhoto;
 use App\Models\Notification;
+use App\Models\ServiceRequest;
 use App\Models\User;
 use DateTimeInterface;
 
@@ -79,8 +80,11 @@ class Presenters
             'customerName' => $complaint->customer_name,
             'customerPhone' => $complaint->customer_phone,
             'customerAddress' => $complaint->customer_address,
+            'complaintNo' => $complaint->job_number,
             'description' => $complaint->description,
             'notes' => $complaint->notes,
+            'units' => (int) ($complaint->units ?? 1),
+            'summary' => self::summary($complaint),
             'status' => $complaint->status,
             'completionNote' => $complaint->completion_note,
             'receivedAt' => self::dt($complaint->received_at),
@@ -129,6 +133,37 @@ class Presenters
             'fileSize' => $photo->file_size === null ? null : (int) $photo->file_size,
             'url' => $photo->url_path,
             'uploadedAt' => self::dt($photo->uploaded_at),
+            'uploadedBy' => ($photo->uploaded_by && $photo->uploader) ? [
+                'id' => (int) $photo->uploader->id,
+                'name' => $photo->uploader->name,
+                'role' => $photo->uploader->role,
+            ] : null,
+        ];
+    }
+
+    public static function summary(Complaint $complaint): array
+    {
+        return [
+            'description' => $complaint->description,
+            'remarks' => $complaint->notes,
+            'completionNote' => $complaint->completion_note,
+            'closedOn' => self::dt($complaint->completed_at),
+        ];
+    }
+
+    public static function serviceRequest(ServiceRequest $request): array
+    {
+        return [
+            'id' => (int) $request->id,
+            'requestNumber' => $request->request_number,
+            'name' => $request->name,
+            'phone' => $request->phone,
+            'service' => $request->service,
+            'area' => $request->area,
+            'message' => $request->message,
+            'status' => $request->status,
+            'createdAt' => self::dt($request->created_at),
+            'updatedAt' => self::dt($request->updated_at),
         ];
     }
 

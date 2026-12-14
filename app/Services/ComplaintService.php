@@ -82,6 +82,7 @@ class ComplaintService
         $technician = $this->optionalTechnician($request);
         $notes = $request->input('notes');
         $notes = is_string($notes) && $notes !== '' ? $notes : null;
+        $units = $this->units($request, 1);
 
         $receivedAt = $request->input('receivedAt');
         if (! Input::has($request, 'receivedAt') || $receivedAt === null) {
@@ -90,7 +91,7 @@ class ComplaintService
             $receivedAt = is_scalar($receivedAt) ? (string) $receivedAt : now()->utc()->format('Y-m-d H:i:s');
         }
 
-        $complaint = DB::transaction(function () use ($actor, $request, $technician, $notes, $receivedAt) {
+        $complaint = DB::transaction(function () use ($actor, $request, $technician, $notes, $receivedAt, $units) {
             $jobNumber = $this->jobNumbers->next();
             $assigned = $technician !== null;
 
@@ -101,6 +102,7 @@ class ComplaintService
                 'customer_address' => trim($request->input('customerAddress')),
                 'description' => trim($request->input('description')),
                 'notes' => $notes,
+                'units' => $units,
                 'status' => $assigned ? JobStatus::ASSIGNED : JobStatus::NEW,
                 'technician_id' => $assigned ? $technician->id : null,
                 'created_by' => $actor->id,
@@ -154,14 +156,11 @@ class ComplaintService
         }
 
         if (Input::has($request, 'notes')) {
-            $notes = $request->input('notes');
-            if ($notes === null) {
-                $complaint->notes = null;
-            } elseif (is_string($notes)) {
-                $complaint->notes = $notes;
-            } else {
-                $complaint->notes = is_scalar($notes) ? (string) $notes : null;
-            }
+            $complaint->notes = $this->nullableText($request->input('notes'));
+        }
+
+        if (Input::has($request, 'units')) {
+            $complaint->units = $this->units($request, null);
         }
 
         $complaint->save();
@@ -303,6 +302,80 @@ class ComplaintService
         return Presenters::complaintDetail($this->loadDetail($complaint->id));
     }
 
+    public function lookup(User $actor, Request $request): array
+    {
+        $number = $this->complaintNumber($request);
+        if ($number === '') {
+            throw new ApiException('complaintNo is required', 400);
+        }
+
+        $query = Complaint::query();
+        $this->scopeActor($query, $actor, $request);
+
+        $exact = (clone $query)
+            ->whereRaw('LOWER(job_number) = ?', [strtolower($number)])
+            ->first();
+
+        if ($exact) {
+            return Presenters::complaintDetail($this->loadDetail($exact->id));
+        }
+
+        $matches = (clone $query)
+            ->where('job_number', 'like', $this->like($number))
+            ->orderByDesc('id')
+            ->limit(2)
+            ->get();
+
+        if ($matches->count() === 1) {
+            return Presenters::complaintDetail($this->loadDetail($matches[0]->id));
+        }
+
+        if ($matches->isEmpty()) {
+            throw new ApiException('Complaint not found', 404);
+        }
+
+        throw new ApiException('More than one complaint matches that number', 409);
+    }
+
+    public function updateSummary(User $actor, Request $request, mixed $id): array
+    {
+        $complaint = $this->find($id);
+        $this->assertCanAccess($actor, $complaint);
+
+        $hasRemarks = Input::has($request, 'remarks') || Input::has($request, 'notes');
+        $hasDescription = Input::has($request, 'description');
+
+        if (! $hasRemarks && ! $hasDescription) {
+            throw new ApiException('remarks or description is required', 400);
+        }
+
+        if ($hasDescription) {
+            $description = trim((string) ($request->input('description') ?? ''));
+            if ($description === '') {
+                throw new ApiException('description cannot be empty', 400);
+            }
+            $complaint->description = $description;
+        }
+
+        if ($hasRemarks) {
+            $raw = Input::has($request, 'remarks') ? $request->input('remarks') : $request->input('notes');
+            $complaint->notes = $this->nullableText($raw);
+        }
+
+        DB::transaction(function () use ($actor, $complaint) {
+            $complaint->save();
+            $this->history->record(
+                $complaint->id,
+                $complaint->status,
+                $complaint->status,
+                $actor->id,
+                'Summary updated',
+            );
+        });
+
+        return Presenters::complaintDetail($this->loadDetail($complaint->id));
+    }
+
     public function find(mixed $id): Complaint
     {
         $complaintId = Ids::positive($id);
@@ -321,6 +394,7 @@ class ComplaintService
             'technician',
             'creator',
             'photos.technician',
+            'photos.uploader',
             'history.changedBy',
         ])->find($id);
 
@@ -351,9 +425,9 @@ class ComplaintService
 
     private function applyFilters($query, Request $request): void
     {
-        $jobNumber = $request->query('jobNumber');
-        if (is_string($jobNumber) && $jobNumber !== '') {
-            $query->where('job_number', 'like', '%'.$jobNumber.'%');
+        $jobNumber = $this->complaintNumber($request);
+        if ($jobNumber !== '') {
+            $query->where('job_number', 'like', $this->like($jobNumber));
         }
 
         $customer = $request->query('customer');
@@ -426,6 +500,54 @@ class ComplaintService
         }
 
         return $technician;
+    }
+
+    private function complaintNumber(Request $request): string
+    {
+        foreach (['complaintNo', 'complaintNumber', 'jobNumber'] as $key) {
+            $value = $request->query($key);
+            if (is_string($value) && trim($value) !== '') {
+                return trim($value);
+            }
+        }
+
+        return '';
+    }
+
+    private function like(string $value): string
+    {
+        return '%'.addcslashes($value, '%_\\').'%';
+    }
+
+    private function units(Request $request, ?int $default): int
+    {
+        if (! Input::has($request, 'units') || $request->input('units') === null || $request->input('units') === '') {
+            if ($default === null) {
+                throw new ApiException('units must be a positive number', 400);
+            }
+
+            return $default;
+        }
+
+        $units = Ids::positive($request->input('units'));
+        if ($units === null) {
+            throw new ApiException('units must be a positive number', 400);
+        }
+
+        return $units;
+    }
+
+    private function nullableText(mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (is_string($value)) {
+            return $value;
+        }
+
+        return is_scalar($value) ? (string) $value : null;
     }
 
     private function normalizeStatus(mixed $status): string
