@@ -13,6 +13,10 @@ use Illuminate\Http\Request;
 
 class WebsiteRequestService
 {
+    public function __construct(private readonly ComplaintService $complaints)
+    {
+    }
+
     public function list(User $actor, Request $request): array
     {
         $this->assertStaff($actor);
@@ -92,6 +96,7 @@ class WebsiteRequestService
 
         $item->status = $status;
         $item->save();
+        $this->complaints->completeFromWebsite($item);
 
         return Presenters::serviceRequest($item);
     }

@@ -86,6 +86,7 @@ class Presenters
             'units' => (int) ($complaint->units ?? 1),
             'summary' => self::summary($complaint),
             'status' => $complaint->status,
+            'source' => $complaint->source ?: 'app',
             'completionNote' => $complaint->completion_note,
             'receivedAt' => self::dt($complaint->received_at),
             'assignedAt' => self::dt($complaint->assigned_at),
@@ -156,6 +157,8 @@ class Presenters
         return [
             'id' => (int) $request->id,
             'requestNumber' => $request->request_number,
+            'complaintId' => $request->complaint_id === null ? null : (int) $request->complaint_id,
+            'complaintNo' => $request->request_number,
             'name' => $request->name,
             'phone' => $request->phone,
             'service' => $request->service,

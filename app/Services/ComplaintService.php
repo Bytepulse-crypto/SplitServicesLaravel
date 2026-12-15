@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\ApiException;
 use App\Models\Complaint;
+use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\Ids;
 use App\Support\Input;
@@ -135,6 +136,94 @@ class ComplaintService
         });
 
         return Presenters::complaintDetail($this->loadDetail($complaint->id));
+    }
+
+    /**
+     * Website form submissions are real complaints and share the job number sequence.
+     *
+     * @param  array{name: string, phone: string, service: string, area: string, message?: string|null}  $data
+     */
+    public function createFromWebsite(array $data): ServiceRequest
+    {
+        return DB::transaction(function () use ($data) {
+            $jobNumber = $this->jobNumbers->next();
+            $message = isset($data['message']) && is_string($data['message']) && trim($data['message']) !== ''
+                ? trim($data['message'])
+                : null;
+            $description = $message === null ? trim($data['service']) : trim($data['service'])."\n\n".$message;
+
+            $complaint = Complaint::query()->create([
+                'job_number' => $jobNumber,
+                'customer_name' => trim($data['name']),
+                'customer_phone' => trim($data['phone']),
+                'customer_address' => trim($data['area']),
+                'description' => $description,
+                'notes' => null,
+                'units' => 1,
+                'status' => JobStatus::NEW,
+                'source' => 'website',
+                'technician_id' => null,
+                'created_by' => null,
+                'completion_note' => null,
+                'received_at' => now()->utc()->format('Y-m-d H:i:s'),
+                'assigned_at' => null,
+                'started_at' => null,
+                'completed_at' => null,
+            ]);
+
+            $this->history->record(
+                $complaint->id,
+                null,
+                $complaint->status,
+                null,
+                'Complaint created from website',
+            );
+
+            $this->notifications->notifyActiveAdmins(
+                'New website complaint',
+                'Complaint '.$complaint->job_number.' was submitted on the website.',
+                'COMPLAINT_CREATED',
+                $complaint->id,
+            );
+
+            return ServiceRequest::query()->create([
+                'request_number' => $jobNumber,
+                'complaint_id' => $complaint->id,
+                'name' => trim($data['name']),
+                'phone' => trim($data['phone']),
+                'service' => $data['service'],
+                'area' => $data['area'],
+                'message' => $message,
+                'status' => 'new',
+            ]);
+        });
+    }
+
+    public function completeFromWebsite(ServiceRequest $request): void
+    {
+        if ($request->status !== 'completed' || $request->complaint_id === null) {
+            return;
+        }
+
+        $complaint = Complaint::query()->find($request->complaint_id);
+        if (! $complaint || $complaint->status === JobStatus::DONE) {
+            return;
+        }
+
+        DB::transaction(function () use ($complaint) {
+            $oldStatus = $complaint->status;
+            $complaint->status = JobStatus::DONE;
+            $complaint->completed_at = now();
+            $complaint->save();
+
+            $this->history->record(
+                $complaint->id,
+                $oldStatus,
+                JobStatus::DONE,
+                null,
+                'Marked completed with website request',
+            );
+        });
     }
 
     public function update(Request $request, mixed $id): array
@@ -279,6 +368,16 @@ class ComplaintService
                 $actor->id,
                 $historyNote,
             );
+
+            if ($newStatus === JobStatus::DONE) {
+                ServiceRequest::query()
+                    ->where('complaint_id', $complaint->id)
+                    ->where('status', '!=', 'completed')
+                    ->update([
+                        'status' => 'completed',
+                        'updated_at' => now(),
+                    ]);
+            }
 
             if ($actor->role === 'TECHNICIAN' && in_array($newStatus, [JobStatus::IN_PROGRESS, JobStatus::DONE], true)) {
                 if ($newStatus === JobStatus::IN_PROGRESS) {

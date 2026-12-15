@@ -640,7 +640,7 @@ class AcServiceApiTest extends TestCase
         ]);
         $form->assertRedirect();
         $requestNumber = $form->getSession()->get('request_number');
-        $this->assertSame(sprintf('SR-%d-00001', $year), $requestNumber);
+        $this->assertSame(sprintf('JOB-%d-00002', $year), $requestNumber);
 
         $listed = $this->getJson('/api/service-requests?requestNumber='.$requestNumber, $this->bearer($tech));
         $listed->assertOk();
@@ -665,7 +665,38 @@ class AcServiceApiTest extends TestCase
             'status' => 'contacted',
         ], $this->bearer($admin))
             ->assertOk()
-            ->assertJsonPath('data.status', 'contacted');
+            ->assertJsonPath('data.status', 'contacted')
+            ->assertJsonPath('data.complaintNo', $requestNumber);
+
+        $opened = $this->getJson('/api/complaints/lookup?complaintNo='.$requestNumber, $this->bearer($admin));
+        $opened->assertOk();
+        $opened->assertJsonPath('data.source', 'website');
+        $opened->assertJsonPath('data.status', 'NEW');
+        $opened->assertJsonPath('data.customerName', 'Website Customer');
+        $opened->assertJsonPath('data.customerAddress', 'Rawalpindi');
+        $opened->assertJsonPath('data.complaintNo', $requestNumber);
+        $websiteComplaintId = $opened->json('data.id');
+        $this->assertSame($websiteComplaintId, $listed->json('data.items.0.complaintId'));
+
+        $this->getJson('/api/complaints?complaintNo='.$requestNumber, $this->bearer($admin))
+            ->assertOk()
+            ->assertJsonPath('data.pagination.total', 1)
+            ->assertJsonPath('data.items.0.id', $websiteComplaintId)
+            ->assertJsonPath('data.items.0.source', 'website');
+
+        $this->patchJson('/api/complaints/'.$websiteComplaintId.'/status', [
+            'status' => 'DONE',
+            'completionNote' => 'Installed from the website request.',
+        ], $this->bearer($admin))
+            ->assertOk()
+            ->assertJsonPath('data.status', 'DONE')
+            ->assertJsonPath('data.complaintNo', $requestNumber);
+
+        $this->getJson('/api/service-requests/'.$requestId, $this->bearer($admin))
+            ->assertOk()
+            ->assertJsonPath('data.status', 'completed')
+            ->assertJsonPath('data.complaintId', $websiteComplaintId)
+            ->assertJsonPath('data.complaintNo', $requestNumber);
     }
 
     private function token(string $email, string $password): string

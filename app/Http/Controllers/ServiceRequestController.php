@@ -2,16 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ServiceRequest;
-use App\Services\JobNumberService;
+use App\Services\ComplaintService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ServiceRequestController extends Controller
 {
-    public function store(Request $request, JobNumberService $numbers): RedirectResponse
+    public function store(Request $request, ComplaintService $complaints): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -28,13 +26,7 @@ class ServiceRequestController extends Controller
             'message' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $saved = DB::transaction(function () use ($validated, $numbers) {
-            return ServiceRequest::query()->create([
-                ...$validated,
-                'request_number' => $numbers->nextRequest(),
-                'status' => 'new',
-            ]);
-        });
+        $saved = $complaints->createFromWebsite($validated);
 
         return redirect()
             ->to(route('home').'#contact')

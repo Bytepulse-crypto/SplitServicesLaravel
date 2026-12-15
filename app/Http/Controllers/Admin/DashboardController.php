@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ServiceRequest;
+use App\Services\ComplaintService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -49,13 +50,14 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function update(Request $request, ServiceRequest $serviceRequest): RedirectResponse
+    public function update(Request $request, ServiceRequest $serviceRequest, ComplaintService $complaints): RedirectResponse
     {
         $validated = $request->validate([
             'status' => ['required', Rule::in(ServiceRequest::STATUSES)],
         ]);
 
         $serviceRequest->update($validated);
+        $complaints->completeFromWebsite($serviceRequest);
 
         return back()->with('status_updated', true);
     }

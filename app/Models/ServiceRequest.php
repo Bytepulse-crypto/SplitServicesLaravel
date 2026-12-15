@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\WhatsApp;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ServiceRequest extends Model
 {
@@ -11,6 +12,7 @@ class ServiceRequest extends Model
 
     protected $fillable = [
         'request_number',
+        'complaint_id',
         'name',
         'phone',
         'service',
@@ -18,6 +20,11 @@ class ServiceRequest extends Model
         'message',
         'status',
     ];
+
+    public function complaint(): BelongsTo
+    {
+        return $this->belongsTo(Complaint::class);
+    }
 
     public function phoneDigits(): string
     {

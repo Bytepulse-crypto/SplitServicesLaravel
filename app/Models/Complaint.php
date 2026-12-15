@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Complaint extends Model
 {
@@ -20,6 +21,7 @@ class Complaint extends Model
         'notes',
         'units',
         'status',
+        'source',
         'technician_id',
         'created_by',
         'completion_note',
@@ -57,5 +59,10 @@ class Complaint extends Model
     public function history(): HasMany
     {
         return $this->hasMany(JobHistory::class)->orderBy('created_at')->orderBy('id');
+    }
+
+    public function serviceRequest(): HasOne
+    {
+        return $this->hasOne(ServiceRequest::class);
     }
 }
