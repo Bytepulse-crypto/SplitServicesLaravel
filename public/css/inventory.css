@@ -48,7 +48,91 @@ h2 { font-size: 1.15rem; }
     color: var(--muted);
 }
 
-.lede { margin: 8px 0 0; max-width: 38rem; }
+.lede { margin: 8px 0 0; max-width: 40rem; }
+
+.page-head-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.doc-link, .back-link {
+    display: inline-block;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 700;
+}
+
+.doc-link { margin-top: 10px; padding: 8px 16px; }
+
+.back-link { margin-bottom: 18px; padding: 6px 12px; font-size: 0.9rem; }
+
+.flow {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.flow div {
+    padding: 12px;
+    border-radius: 12px;
+    background: #faf7f2;
+    font-weight: 600;
+}
+
+.flow small {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.roadmap { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+
+.roadmap li {
+    padding: 16px;
+    border-radius: 12px;
+    background: #faf7f2;
+}
+
+.step-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.step-head h2 { font-size: 1.05rem; }
+
+.roadmap p, .roadmap li ul { margin: 8px 0 0; color: var(--muted); }
+
+.roadmap li ul { padding-left: 18px; }
+
+.roadmap li li + li { margin-top: 6px; }
+
+.api-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.api-grid article {
+    padding: 16px;
+    border-radius: 12px;
+    background: #faf7f2;
+}
+
+.api-grid p, .api-grid ul { margin: 8px 0 0; color: var(--muted); }
+
+.api-grid ul { padding-left: 18px; }
+
+.api-grid li + li { margin-top: 6px; }
 
 .conn-grid, .form-grid {
     display: grid;
@@ -76,6 +160,10 @@ h2 { font-size: 1.15rem; }
 .conn-missing .conn-label { color: var(--amber); }
 
 .panel, .setup { padding: 22px; }
+
+.panel > ol { margin: 14px 0 0; padding-left: 18px; color: var(--muted); }
+
+.panel > ol li + li { margin-top: 8px; }
 
 .panel + .panel, .setup { margin-top: 16px; }
 
@@ -208,7 +296,8 @@ code {
 }
 
 @media (max-width: 720px) {
-    .conn-grid, .form-grid, .channels { grid-template-columns: 1fr; }
+    .conn-grid, .form-grid, .channels, .flow, .api-grid { grid-template-columns: 1fr; }
     .span-2 { grid-column: auto; }
     h1 { font-size: 2rem; }
+    .step-head { align-items: flex-start; flex-direction: column; }
 }

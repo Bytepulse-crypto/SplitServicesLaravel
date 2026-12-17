@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/inventory_system', [InventorySystemController::class, 'index'])
     ->name('inventory.index');
 
+Route::get('/inventory_system/docs', [InventorySystemController::class, 'docs'])
+    ->name('inventory.docs');
+
 Route::post('/inventory_system/products', [InventorySystemController::class, 'store'])
     ->middleware('throttle:20,1')
     ->name('inventory.products.store');

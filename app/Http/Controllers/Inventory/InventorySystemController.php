@@ -32,6 +32,13 @@ class InventorySystemController extends Controller
         ]);
     }
 
+    public function docs(): View
+    {
+        return view('inventory.docs', [
+            'webhookUrl' => url('/inventory_system/shopify/webhook'),
+        ]);
+    }
+
     public function store(Request $request, InventoryPublisher $publisher): RedirectResponse
     {
         $data = $this->validated($request);

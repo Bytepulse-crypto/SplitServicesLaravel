@@ -13,8 +13,13 @@
 <body>
     <main class="wrap">
         <header class="page-head">
-            <p class="eyebrow">Proof of concept</p>
-            <h1>Inventory</h1>
+            <div class="page-head-row">
+                <div>
+                    <p class="eyebrow">Proof of concept</p>
+                    <h1>Inventory</h1>
+                </div>
+                <a class="doc-link" href="{{ route('inventory.docs') }}">Doc</a>
+            </div>
             <p class="lede">Add a product once. It is saved on this page, then created on Shopify and Faire.</p>
         </header>
 

@@ -39,8 +39,18 @@ class InventorySystemTest extends TestCase
         $inventory = $this->get('/inventory_system');
         $inventory->assertOk();
         $inventory->assertSee('Add a product once');
+        $inventory->assertSee('Doc');
+        $inventory->assertSee('/inventory_system/docs');
         $inventory->assertDontSee('Book Service');
         $inventory->assertDontSee('Split Services');
+
+        $this->get('/inventory_system/docs')
+            ->assertOk()
+            ->assertSee('Roadmap')
+            ->assertSee('Shopify Admin GraphQL')
+            ->assertSee('Faire External API')
+            ->assertDontSee('Book Service')
+            ->assertDontSee('Split Services');
 
         $this->get('/')->assertOk()->assertDontSee('inventory_system');
         $this->get('/admin/login')->assertOk()->assertDontSee('inventory_system');
