@@ -33,6 +33,10 @@ class RouteServiceProvider extends ServiceProvider
 
             Route::middleware('web')
                 ->group(base_path('routes/web.php'));
+
+            // Detached inventory proof of concept. Not part of Split Services.
+            Route::middleware('web')
+                ->group(base_path('routes/inventory.php'));
         });
     }
 
