@@ -20,7 +20,7 @@
                 </div>
                 <a class="doc-link" href="{{ route('inventory.docs') }}">Doc</a>
             </div>
-            <p class="lede">Add a product once. It is saved on this page, then created on Shopify and Faire.</p>
+            <p class="lede">{{ $lede }}</p>
         </header>
 
         @if (session('status'))
@@ -75,16 +75,18 @@
                     <label class="field {{ $errors->has('retail_price') ? 'has-error' : '' }}">
                         <span>Retail price ({{ $currency }})</span>
                         <input name="retail_price" type="number" min="0" max="9999999" step="0.01" value="{{ old('retail_price') }}" required>
-                        <small class="hint">This is the Shopify price and the Faire retail price.</small>
+                        <small class="hint">{{ $faireConnected ? 'This is the Shopify price and the Faire retail price.' : 'This is the Shopify price.' }}</small>
                         @error('retail_price')<small>{{ $message }}</small>@enderror
                     </label>
 
+                    @if ($faireConnected)
                     <label class="field {{ $errors->has('wholesale_price') ? 'has-error' : '' }}">
                         <span>Wholesale price ({{ $currency }})</span>
                         <input name="wholesale_price" type="number" min="0" max="9999999" step="0.01" value="{{ old('wholesale_price') }}" placeholder="Same as retail if empty">
                         <small class="hint">Faire only. Leave blank to use the retail price.</small>
                         @error('wholesale_price')<small>{{ $message }}</small>@enderror
                     </label>
+                    @endif
 
                     <label class="field {{ $errors->has('quantity') ? 'has-error' : '' }}">
                         <span>Quantity</span>
@@ -101,10 +103,11 @@
                     <label class="field span-2 {{ $errors->has('image_url') ? 'has-error' : '' }}">
                         <span>Photo URL</span>
                         <input name="image_url" type="url" value="{{ old('image_url') }}" maxlength="2000" placeholder="https://...">
-                        <small class="hint">Public https link. A file on this computer will not work, because Shopify and Faire download the photo themselves. Faire often keeps a product as a draft without a photo.</small>
+                        <small class="hint">Public https link. A file on this computer will not work, because the store downloads the photo itself.@if ($faireConnected) Faire often keeps a product as a draft without a photo.@endif</small>
                         @error('image_url')<small>{{ $message }}</small>@enderror
                     </label>
 
+                    @if ($faireConnected)
                     <label class="field span-2 {{ $errors->has('faire_taxonomy_type_id') ? 'has-error' : '' }}">
                         <span>Faire category</span>
                         @if (count($taxonomyTypes) > 0)
@@ -121,6 +124,7 @@
                         @endif
                         @error('faire_taxonomy_type_id')<small>{{ $message }}</small>@enderror
                     </label>
+                    @endif
                 </div>
                 <button class="btn" type="submit">Add product</button>
             </form>
@@ -142,6 +146,12 @@
                                 @foreach (['shopify' => 'Shopify', 'faire' => 'Faire'] as $channel => $channelName)
                                     @php
                                         $sync = $product->syncFor($channel);
+                                        $showChannel = $channel !== 'faire' || $faireConnected || $sync;
+                                    @endphp
+                                    @if (! $showChannel)
+                                        @continue
+                                    @endif
+                                    @php
                                         $status = $sync->status ?? 'skipped';
                                         $label = match ($status) {
                                             'synced' => str_contains(strtolower($sync->message ?? ''), 'draft') ? 'Saved as draft' : 'Sent',
@@ -175,19 +185,6 @@
                 <p class="hint list-hint">Send again uses the saved product. If the store already has that SKU, it updates the same listing.</p>
             @endif
         </section>
-
-        <details class="setup" @if($needsSetup) open @endif>
-            <summary>What you need before products show on the stores</summary>
-            <ol>
-                <li>Create a Shopify app in the Dev Dashboard. Copy the Client ID and Client secret. The store value looks like <code>my-store.myshopify.com</code>.</li>
-                <li>In the Faire brand portal, open Settings, then Integrations, and copy the API key.</li>
-                <li>Paste them into the <code>.env</code> file as <code>SHOPIFY_STORE</code>, <code>SHOPIFY_CLIENT_ID</code>, <code>SHOPIFY_CLIENT_SECRET</code>, and <code>FAIRE_ACCESS_TOKEN</code>.</li>
-                <li>Reload this page. Both cards should say Connected. Then add a product.</li>
-                <li>When this site is on a public https address, subscribe Shopify to <code>orders/create</code> and <code>refunds/create</code> at the webhook address below. Include the <code>read_orders</code> scope.</li>
-            </ol>
-            <p class="hint">Webhook address: <code>{{ url('/inventory_system/shopify/webhook') }}</code></p>
-            <p class="hint">This page has no login. Anyone with the URL can add products to the connected stores. That is fine on your own computer.</p>
-        </details>
     </main>
     <script>
         const filter = document.querySelector('[data-type-filter]');

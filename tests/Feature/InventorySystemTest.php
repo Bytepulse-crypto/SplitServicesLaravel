@@ -6,6 +6,7 @@ use App\Inventory\Models\InvProduct;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class InventorySystemTest extends TestCase
@@ -39,6 +40,9 @@ class InventorySystemTest extends TestCase
         $inventory = $this->get('/inventory_system');
         $inventory->assertOk();
         $inventory->assertSee('Add a product once');
+        $inventory->assertDontSee('What you need before products show on the stores');
+        $inventory->assertDontSee('Wholesale price');
+        $inventory->assertDontSee('Faire category');
         $inventory->assertSee('Doc');
         $inventory->assertSee('/inventory_system/docs');
         $inventory->assertDontSee('Book Service');
@@ -120,7 +124,9 @@ class InventorySystemTest extends TestCase
             ->assertOk()
             ->assertSee('Blue Mug')
             ->assertSee('Created on Shopify')
-            ->assertSee('Published on Faire');
+            ->assertSee('Published on Faire')
+            ->assertSee('Wholesale price')
+            ->assertSee('Faire category');
     }
 
     public function test_missing_keys_still_save_the_product_without_calling_the_stores(): void
@@ -132,9 +138,61 @@ class InventorySystemTest extends TestCase
             ->assertRedirect('/inventory_system');
 
         Http::assertNothingSent();
-        $this->assertDatabaseHas('inv_channel_syncs', ['channel' => 'shopify', 'status' => 'skipped']);
-        $this->assertDatabaseHas('inv_channel_syncs', ['channel' => 'faire', 'status' => 'skipped']);
+        $this->assertDatabaseCount('inv_channel_syncs', 0);
         $this->assertDatabaseCount('service_requests', 0);
+    }
+
+    public function test_a_connected_store_subscribes_to_shopify_sales_and_refunds(): void
+    {
+        config([
+            'app.url' => 'https://splitservice.pk',
+            'inventory.shopify.store' => 'demo.myshopify.com',
+            'inventory.shopify.token' => 'shpat_test',
+            'inventory.shopify.version' => '2026-10',
+            'inventory.shopify.client_secret' => 'test-secret',
+        ]);
+        URL::forceRootUrl('https://splitservice.pk');
+        URL::forceScheme('https');
+
+        Http::fake(function ($request) {
+            $body = $request->body();
+            if (str_contains($body, 'shop {')) {
+                return Http::response(['data' => ['shop' => ['name' => 'Demo Shop']]]);
+            }
+            if (str_contains($body, 'webhookSubscriptions(first')) {
+                return Http::response(['data' => ['webhookSubscriptions' => ['nodes' => []]]]);
+            }
+            if (str_contains($body, 'webhookSubscriptionCreate')) {
+                return Http::response([
+                    'data' => [
+                        'webhookSubscriptionCreate' => [
+                            'userErrors' => [],
+                            'webhookSubscription' => ['id' => 'gid://shopify/WebhookSubscription/1'],
+                        ],
+                    ],
+                ]);
+            }
+
+            return Http::response(['message' => 'unexpected'], 500);
+        });
+
+        $this->get('/inventory_system')
+            ->assertOk()
+            ->assertSee('A sale or refund on Shopify updates the quantity on this page.');
+
+        $topics = [];
+        Http::assertSent(function ($request) use (&$topics) {
+            $body = $request->body();
+            if (! str_contains($body, 'webhookSubscriptionCreate')) {
+                return false;
+            }
+            $json = json_decode($body, true);
+            $topics[] = $json['variables']['topic'] ?? null;
+
+            return ($json['variables']['webhookSubscription']['uri'] ?? null) === 'https://splitservice.pk/inventory_system/shopify/webhook';
+        });
+        sort($topics);
+        $this->assertSame(['ORDERS_CREATE', 'REFUNDS_CREATE'], $topics);
     }
 
     public function test_faire_failure_does_not_undo_the_shopify_listing(): void

@@ -60,6 +60,69 @@ class ShopifyProductClient
         }
     }
 
+    public function ensureSaleWebhooks(string $callbackUrl): string
+    {
+        $callbackUrl = trim($callbackUrl);
+        if (! str_starts_with($callbackUrl, 'https://')) {
+            return 'Sale updates need this site on https.';
+        }
+
+        $key = 'inv.shopify.hooks.'.sha1($this->store().'|'.$callbackUrl.'|'.$this->credentialFingerprint());
+        $cached = Cache::get($key);
+        if (is_string($cached) && $cached !== '') {
+            return $cached;
+        }
+
+        try {
+            $data = $this->graphql(<<<'GQL'
+query {
+  webhookSubscriptions(first: 25) {
+    nodes { topic uri }
+  }
+}
+GQL, [], 12);
+
+            $have = [];
+            foreach ($data['webhookSubscriptions']['nodes'] ?? [] as $node) {
+                if (is_array($node) && ($node['uri'] ?? '') === $callbackUrl) {
+                    $have[] = (string) ($node['topic'] ?? '');
+                }
+            }
+
+            foreach (['ORDERS_CREATE', 'REFUNDS_CREATE'] as $topic) {
+                if (in_array($topic, $have, true)) {
+                    continue;
+                }
+                $created = $this->graphql(<<<'GQL'
+mutation ($topic: WebhookSubscriptionTopic!, $webhookSubscription: WebhookSubscriptionInput!) {
+  webhookSubscriptionCreate(topic: $topic, webhookSubscription: $webhookSubscription) {
+    userErrors { message }
+    webhookSubscription { id }
+  }
+}
+GQL, [
+                    'topic' => $topic,
+                    'webhookSubscription' => [
+                        'uri' => $callbackUrl,
+                        'format' => 'JSON',
+                    ],
+                ], 12);
+                $errors = $created['webhookSubscriptionCreate']['userErrors'] ?? [];
+                if ($errors !== []) {
+                    $text = collect($errors)->map(fn ($error) => $error['message'] ?? '')->filter()->implode(' ');
+                    throw new PushException($text !== '' ? $text : 'Shopify did not accept '.$topic.'.');
+                }
+            }
+
+            $message = 'A sale or refund on Shopify updates the quantity on this page.';
+            Cache::put($key, $message, 3600);
+
+            return $message;
+        } catch (PushException $e) {
+            return 'Shopify did not turn on sale updates. '.$e->getMessage();
+        }
+    }
+
     public function push(InvProduct $product, ?string $existingExternalId): array
     {
         $shopifyId = $existingExternalId ?: $this->findIdBySku((string) $product->sku);

@@ -27,11 +27,11 @@ class InventoryPublisher
             if ($only !== null && $only !== $channel) {
                 continue;
             }
-            $this->pushChannel($product, $channel);
+            $this->pushChannel($product, $channel, $only !== null);
         }
     }
 
-    private function pushChannel(InvProduct $product, string $channel): void
+    private function pushChannel(InvProduct $product, string $channel, bool $explicit): void
     {
         $sync = InvChannelSync::query()->firstOrNew([
             'inv_product_id' => $product->id,
@@ -40,9 +40,11 @@ class InventoryPublisher
 
         $client = $channel === 'shopify' ? $this->shopify : $this->faire;
         if (! $client->configured()) {
-            $sync->status = 'skipped';
-            $sync->message = $client->missingMessage();
-            $sync->save();
+            if ($explicit) {
+                $sync->status = 'skipped';
+                $sync->message = $client->missingMessage();
+                $sync->save();
+            }
 
             return;
         }

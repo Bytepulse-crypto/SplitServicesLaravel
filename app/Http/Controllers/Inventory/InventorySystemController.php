@@ -21,14 +21,23 @@ class InventorySystemController extends Controller
             'shopify' => $shopify->status(),
             'faire' => $faire->status(),
         ];
+        if ($connections['shopify']['state'] === 'ok') {
+            $connections['shopify']['detail'] = trim($connections['shopify']['detail']).'. '.$shopify->ensureSaleWebhooks(url('/inventory_system/shopify/webhook'));
+        }
+
+        $connectedNames = array_values(array_filter([
+            $connections['shopify']['state'] === 'ok' ? 'Shopify' : null,
+            $connections['faire']['state'] === 'ok' ? 'Faire' : null,
+        ]));
 
         return view('inventory.index', [
             'products' => InvProduct::query()->with('syncs')->latest('id')->limit(100)->get(),
             'connections' => $connections,
-            'taxonomyTypes' => $faire->taxonomyTypes(),
+            'taxonomyTypes' => $connections['faire']['state'] === 'ok' ? $faire->taxonomyTypes() : [],
             'defaultTaxonomy' => (string) config('inventory.faire.taxonomy_type_id'),
             'currency' => $this->currency(),
-            'needsSetup' => $connections['shopify']['state'] !== 'ok' || $connections['faire']['state'] !== 'ok',
+            'faireConnected' => $connections['faire']['state'] === 'ok',
+            'lede' => 'Add a product once. It is saved on this page'.($connectedNames === [] ? '.' : ', then created on '.implode(' and ', $connectedNames).'.'),
         ]);
     }
 
@@ -39,7 +48,7 @@ class InventorySystemController extends Controller
         ]);
     }
 
-    public function store(Request $request, InventoryPublisher $publisher): RedirectResponse
+    public function store(Request $request, InventoryPublisher $publisher, ShopifyProductClient $shopify, FaireProductClient $faire): RedirectResponse
     {
         $data = $this->validated($request);
 
@@ -59,9 +68,17 @@ class InventorySystemController extends Controller
 
         $publisher->publish($product);
 
+        $sent = array_values(array_filter([
+            $shopify->configured() ? 'Shopify' : null,
+            $faire->configured() ? 'Faire' : null,
+        ]));
+        $status = $sent === []
+            ? 'Product saved on this page.'
+            : 'Product saved. It was sent to '.implode(' and ', $sent).'.';
+
         return redirect()
             ->route('inventory.index')
-            ->with('status', 'Product saved. The Shopify and Faire results are under the product.');
+            ->with('status', $status);
     }
 
     public function retry(InvProduct $product, string $channel, InventoryPublisher $publisher): RedirectResponse

@@ -77,7 +77,7 @@
                         <h2>4. Stock follows a Shopify sale</h2>
                         <span class="pill pill-pending">Built</span>
                     </div>
-                    <p>When the site is on public https, the Shopify app subscribes to <code>orders/create</code> and <code>refunds/create</code>. Shopify already changes its own stock. This site changes the local quantity, then pushes that quantity to Faire.</p>
+                    <p>Opening this inventory page on public https subscribes the connected store to <code>orders/create</code> and <code>refunds/create</code>. Shopify already changes its own stock. This site changes the local quantity, then pushes that quantity to Faire.</p>
                     <ul>
                         <li>Address: <code>{{ $webhookUrl }}</code></li>
                         <li>Shopify signs the raw body. The check is <code>X-Shopify-Hmac-Sha256</code>, HMAC-SHA256 with the app client secret.</li>
@@ -124,7 +124,7 @@
             <ol>
                 <li>Shopify must answer at the <code>.myshopify.com</code> address in <code>SHOPIFY_STORE</code>. Until that store is online, the Shopify card stays on Not working.</li>
                 <li>Finish the Faire brand application, then put the API key in <code>FAIRE_ACCESS_TOKEN</code>.</li>
-                <li>On the Shopify app version, add webhook topics <code>orders/create</code> and <code>refunds/create</code> for the address above. Release that version and approve it on the store.</li>
+                <li>Reload the inventory page while Shopify says Connected. The page subscribes this store to <code>orders/create</code> and <code>refunds/create</code>. No extra <code>.env</code> value is required. Leave <code>SHOPIFY_WEBHOOK_SECRET</code> empty so the existing Client secret checks the signature.</li>
                 <li>After any <code>.env</code> change, run <code>php artisan config:clear</code> and reload the inventory page.</li>
             </ol>
         </section>

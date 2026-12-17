@@ -142,7 +142,7 @@ h2 { font-size: 1.15rem; }
 
 .conn-grid { margin: 28px 0; }
 
-.conn, .panel, .product, .setup {
+.conn, .panel, .product {
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: 16px;
@@ -159,13 +159,13 @@ h2 { font-size: 1.15rem; }
 .conn-error .conn-label { color: var(--red); }
 .conn-missing .conn-label { color: var(--amber); }
 
-.panel, .setup { padding: 22px; }
+.panel { padding: 22px; }
 
 .panel > ol { margin: 14px 0 0; padding-left: 18px; color: var(--muted); }
 
 .panel > ol li + li { margin-top: 8px; }
 
-.panel + .panel, .setup { margin-top: 16px; }
+.panel + .panel { margin-top: 16px; }
 
 .banner {
     margin: 18px 0 0;
@@ -283,12 +283,6 @@ textarea { resize: vertical; }
 }
 
 .list-hint { margin: 12px 0 0; }
-
-.setup summary { cursor: pointer; font-weight: 700; }
-
-.setup ol { margin: 14px 0; padding-left: 18px; color: var(--muted); }
-
-.setup li + li { margin-top: 8px; }
 
 code {
     font-family: Consolas, monospace;
