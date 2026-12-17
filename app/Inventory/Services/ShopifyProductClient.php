@@ -13,7 +13,7 @@ class ShopifyProductClient
 {
     public function configured(): bool
     {
-        return $this->hasCredentials() && preg_match('/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$/', $this->store()) === 1;
+        return $this->hasCredentials() && preg_match('/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/', $this->store()) === 1;
     }
 
     public function missingMessage(): string
@@ -22,7 +22,7 @@ class ShopifyProductClient
             return 'Add SHOPIFY_STORE, SHOPIFY_CLIENT_ID, and SHOPIFY_CLIENT_SECRET to the .env file, then reload this page.';
         }
 
-        return 'SHOPIFY_STORE should look like my-store.myshopify.com.';
+        return 'SHOPIFY_STORE must be the address that ends in .myshopify.com, such as tessttstoree.myshopify.com.';
     }
 
     public function status(): array
@@ -365,11 +365,12 @@ GQL);
         $store = trim((string) config('inventory.shopify.store'));
         $store = preg_replace('#^https?://#i', '', $store) ?? $store;
         $store = trim($store, "/ \t");
-        if ($store !== '' && ! str_contains($store, '.')) {
+        $store = strtolower(explode('/', $store)[0]);
+        if ($store !== '' && ! str_ends_with($store, '.myshopify.com') && ! str_contains($store, '.')) {
             $store .= '.myshopify.com';
         }
 
-        return strtolower($store);
+        return $store;
     }
 
     private function hasCredentials(): bool
@@ -418,6 +419,10 @@ GQL);
             );
         } catch (ConnectionException) {
             throw new PushException('Could not reach Shopify to sign in. Check SHOPIFY_STORE.');
+        }
+
+        if ($response->status() === 404) {
+            throw new PushException('Shopify could not find the store "'.$this->store().'". In Shopify admin, open Settings, then Domains, and copy the address that ends in .myshopify.com into SHOPIFY_STORE.');
         }
 
         if (! $response->successful()) {
