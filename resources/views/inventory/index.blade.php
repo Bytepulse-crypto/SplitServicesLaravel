@@ -174,11 +174,13 @@
         <details class="setup" @if($needsSetup) open @endif>
             <summary>What you need before products show on the stores</summary>
             <ol>
-                <li>Create a Shopify custom app and copy the Admin API access token. The store value looks like <code>my-store.myshopify.com</code>.</li>
+                <li>Create a Shopify app in the Dev Dashboard. Copy the Client ID and Client secret. The store value looks like <code>my-store.myshopify.com</code>.</li>
                 <li>In the Faire brand portal, open Settings, then Integrations, and copy the API key.</li>
-                <li>Paste both into the <code>.env</code> file as <code>SHOPIFY_STORE</code>, <code>SHOPIFY_ACCESS_TOKEN</code>, and <code>FAIRE_ACCESS_TOKEN</code>.</li>
+                <li>Paste them into the <code>.env</code> file as <code>SHOPIFY_STORE</code>, <code>SHOPIFY_CLIENT_ID</code>, <code>SHOPIFY_CLIENT_SECRET</code>, and <code>FAIRE_ACCESS_TOKEN</code>.</li>
                 <li>Reload this page. Both cards should say Connected. Then add a product.</li>
+                <li>When this site is on a public https address, subscribe Shopify to <code>orders/create</code> and <code>refunds/create</code> at the webhook address below. Include the <code>read_orders</code> scope.</li>
             </ol>
+            <p class="hint">Webhook address: <code>{{ url('/inventory_system/shopify/webhook') }}</code></p>
             <p class="hint">This page has no login. Anyone with the URL can add products to the connected stores. That is fine on your own computer.</p>
         </details>
     </main>

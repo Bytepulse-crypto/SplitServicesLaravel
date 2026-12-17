@@ -13,13 +13,13 @@ class ShopifyProductClient
 {
     public function configured(): bool
     {
-        return $this->token() !== '' && preg_match('/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$/', $this->store()) === 1;
+        return $this->hasCredentials() && preg_match('/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$/', $this->store()) === 1;
     }
 
     public function missingMessage(): string
     {
-        if ($this->token() === '' || trim((string) config('inventory.shopify.store')) === '') {
-            return 'Add SHOPIFY_STORE and SHOPIFY_ACCESS_TOKEN to the .env file, then reload this page.';
+        if (! $this->hasCredentials() || trim((string) config('inventory.shopify.store')) === '') {
+            return 'Add SHOPIFY_STORE, SHOPIFY_CLIENT_ID, and SHOPIFY_CLIENT_SECRET to the .env file, then reload this page.';
         }
 
         return 'SHOPIFY_STORE should look like my-store.myshopify.com.';
@@ -35,7 +35,7 @@ class ShopifyProductClient
             ];
         }
 
-        $key = 'inv.shopify.ping.'.sha1($this->store().'|'.$this->token());
+        $key = 'inv.shopify.ping.'.sha1($this->store().'|'.$this->credentialFingerprint());
         $cached = Cache::get($key);
         if (is_array($cached)) {
             return $cached;
@@ -273,7 +273,7 @@ GQL, ['query' => 'sku:"'.$sku.'"']);
             return $configured;
         }
 
-        $key = 'inv.shopify.location.'.sha1($this->store().'|'.$this->token());
+        $key = 'inv.shopify.location.'.sha1($this->store().'|'.$this->credentialFingerprint());
         $cached = Cache::get($key);
         if (is_string($cached) && $cached !== '') {
             return $cached;
@@ -328,7 +328,7 @@ GQL);
     {
         try {
             $response = Http::withHeaders([
-                'X-Shopify-Access-Token' => $this->token(),
+                'X-Shopify-Access-Token' => $this->accessToken(),
             ])->acceptJson()->asJson()->timeout($timeout)->post($this->endpoint(), [
                 'query' => $query,
                 'variables' => $variables === [] ? new \stdClass() : $variables,
@@ -372,8 +372,66 @@ GQL);
         return strtolower($store);
     }
 
-    private function token(): string
+    private function hasCredentials(): bool
     {
-        return trim((string) config('inventory.shopify.token'));
+        if (trim((string) config('inventory.shopify.token')) !== '') {
+            return true;
+        }
+
+        return trim((string) config('inventory.shopify.client_id')) !== ''
+            && trim((string) config('inventory.shopify.client_secret')) !== '';
+    }
+
+    private function credentialFingerprint(): string
+    {
+        $static = trim((string) config('inventory.shopify.token'));
+        if ($static !== '') {
+            return 'token:'.sha1($static);
+        }
+
+        return 'app:'.sha1(trim((string) config('inventory.shopify.client_id')));
+    }
+
+    private function accessToken(): string
+    {
+        $static = trim((string) config('inventory.shopify.token'));
+        if ($static !== '') {
+            return $static;
+        }
+
+        $clientId = trim((string) config('inventory.shopify.client_id'));
+        $clientSecret = trim((string) config('inventory.shopify.client_secret'));
+        $key = 'inv.shopify.oauth.'.sha1($this->store().'|'.$clientId);
+        $cached = Cache::get($key);
+        if (is_string($cached) && $cached !== '') {
+            return $cached;
+        }
+
+        try {
+            $response = Http::asForm()->acceptJson()->timeout(15)->post(
+                'https://'.$this->store().'/admin/oauth/access_token',
+                [
+                    'grant_type' => 'client_credentials',
+                    'client_id' => $clientId,
+                    'client_secret' => $clientSecret,
+                ]
+            );
+        } catch (ConnectionException) {
+            throw new PushException('Could not reach Shopify to sign in. Check SHOPIFY_STORE.');
+        }
+
+        if (! $response->successful()) {
+            throw new PushException(RemoteError::from($response, 'Shopify'));
+        }
+
+        $token = (string) ($response->json('access_token') ?? '');
+        if ($token === '') {
+            throw new PushException('Shopify did not return an access token. Check SHOPIFY_CLIENT_ID and SHOPIFY_CLIENT_SECRET.');
+        }
+
+        $expires = (int) ($response->json('expires_in') ?? 3600);
+        Cache::put($key, $token, max(60, $expires - 120));
+
+        return $token;
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Inventory\InventorySystemController;
+use App\Http\Controllers\Inventory\ShopifyWebhookController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -19,3 +20,6 @@ Route::post('/inventory_system/products/{product}/retry/{channel}', [InventorySy
     ->whereIn('channel', ['shopify', 'faire'])
     ->middleware('throttle:20,1')
     ->name('inventory.products.retry');
+
+Route::post('/inventory_system/shopify/webhook', ShopifyWebhookController::class)
+    ->name('inventory.shopify.webhook');

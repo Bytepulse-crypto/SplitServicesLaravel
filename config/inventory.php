@@ -10,6 +10,9 @@ return [
     'shopify' => [
         'store' => env('SHOPIFY_STORE', ''),
         'token' => env('SHOPIFY_ACCESS_TOKEN', ''),
+        'client_id' => env('SHOPIFY_CLIENT_ID', ''),
+        'client_secret' => env('SHOPIFY_CLIENT_SECRET', ''),
+        'webhook_secret' => env('SHOPIFY_WEBHOOK_SECRET', ''),
         'version' => env('SHOPIFY_API_VERSION', '2026-10'),
         'location_id' => env('SHOPIFY_LOCATION_ID', ''),
     ],

@@ -21,6 +21,9 @@ class InventorySystemTest extends TestCase
         config([
             'inventory.shopify.store' => '',
             'inventory.shopify.token' => '',
+            'inventory.shopify.client_id' => '',
+            'inventory.shopify.client_secret' => '',
+            'inventory.shopify.webhook_secret' => '',
             'inventory.shopify.location_id' => '',
             'inventory.faire.token' => '',
             'inventory.faire.app_id' => '',
